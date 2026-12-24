@@ -1,0 +1,22 @@
+name: EXE
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compila
+        shell: pwsh
+        run: |
+          if (Test-Path scacchi-pc.zip) { Expand-Archive scacchi-pc.zip . -Force; Set-Location scacchi-pc }
+          "PROJECT=$((Get-Location).Path)" >> $env:GITHUB_ENV
+          cmake -S . -B build -A x64
+          if ($LASTEXITCODE) { exit 1 }
+          cmake --build build --config Release
+          if ($LASTEXITCODE) { exit 1 }
+          .\build\Release\logic_test.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scacchi-exe
+          path: ${{ env.PROJECT }}/build/Release/scacchi.exe
